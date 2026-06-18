@@ -1,0 +1,384 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string" },
+        "clearanceLevel": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "NexusState": {
+      "title": "Nexus System State",
+      "description": "Global or user-specific nexus system metrics and context with configuration, view preferences, and session history",
+      "type": "object",
+      "properties": {
+        "neural_throughput": { "type": "number" },
+        "stability_index": { "type": "number" },
+        "evolutions_count": { "type": "number" },
+        "last_evolution": { "type": "string" },
+        "engine_loop_count": { "type": "number" },
+        "global_entropy": { "type": "number" },
+        "selectedTheme": { "type": "string", "enum": ["Warning Red", "Operational Green", "Deep Void", "Automatic"] },
+        "activeTab": { "type": "string" },
+        "stabilityOffset": { "type": "number" },
+        "energyDensity": { "type": "number" },
+        "sessionHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": { "type": "number" },
+              "type": { "type": "string" },
+              "details": { "type": "string" }
+            }
+          }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["neural_throughput", "stability_index", "evolutions_count"]
+    },
+    "Session": {
+      "title": "Chat Session",
+      "description": "A chat interaction session with an AI agent",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "agentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title"]
+    },
+    "Message": {
+      "title": "Chat Message",
+      "description": "A single message within a session",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "content", "createdAt"]
+    },
+    "Log": {
+      "title": "System Log",
+      "description": "System event log entry for auditing and monitoring",
+      "type": "object",
+      "properties": {
+        "message": { "type": "string" },
+        "level": { "type": "string", "enum": ["DEBUG", "INFO", "SUCCESS", "WARNING", "ERROR"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "context": { "type": "object" },
+        "path": { "type": "string" },
+        "method": { "type": "string" },
+        "vector_embedding": { "type": "array", "items": { "type": "number" } },
+        "action_potential": { "type": "number" },
+        "sector": { "type": "string", "enum": ["WATER", "FOOD", "ENERGY", "TRANSPORT", "HEALTH", "FINANCE", "GOVERNMENT", "IT", "SECURITY", "MANUFACTURING"] }
+      },
+      "required": ["message", "level", "timestamp"]
+    },
+    "InfrastructureSector": {
+      "title": "Infrastructure Sector",
+      "description": "Govermental infrastructural sector status and optimization parameters",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPTIMAL", "STABLE", "DEGRADED", "CRITICAL"] },
+        "load_pct": { "type": "number" },
+        "efficiency": { "type": "number" },
+        "last_optimization": { "type": "string", "format": "date-time" },
+        "nodes_active": { "type": "number" },
+        "anomalies_detected": { "type": "number" }
+      },
+      "required": ["name", "status"]
+    },
+    "Notification": {
+      "title": "System Notification",
+      "description": "Recent system event notification",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["title", "message", "type", "timestamp"]
+    },
+    "Content": {
+      "title": "Content Document",
+      "description": "User authored content documents and report materials in simulation workspace",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "category": { "type": "string", "enum": ["RESEARCH", "GRID", "SYSTEM", "NEWS"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "authorId", "category"]
+    },
+    "EmergencyHeatingOffer": {
+      "title": "Emergency Heating Offer",
+      "description": "Emergency heating service offer entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "address": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "address"]
+    },
+    "HealthCheck": {
+      "title": "Health Check",
+      "description": "System health check status",
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["status"]
+    },
+    "Discovery": {
+      "title": "Discovery",
+      "description": "Scientific or systemic discoveries mapped in the graph",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "vector_embedding": { "type": "array", "items": { "type": "number" } },
+        "connected_discoveries": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description"]
+    },
+    "Experiment": {
+      "title": "Experiment",
+      "description": "Hyperparameter/architecture setup for discovery trials",
+      "type": "object",
+      "properties": {
+        "hyperparameters": { "type": "object" },
+        "architecture_id": { "type": "string" },
+        "discoveryId": { "type": "string" },
+        "score": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hyperparameters", "architecture_id"]
+    },
+    "SEACMLearningEvent": {
+      "title": "SEACM Learning Event",
+      "description": "A persistent ledger entry for autonomous multi-cloud topology design decisions, scores, and reconfigurations",
+      "type": "object",
+      "properties": {
+        "incidentType": { "type": "string" },
+        "affectedZone": { "type": "string" },
+        "beforeMetrics": { "type": "object" },
+        "afterMetrics": { "type": "object" },
+        "redesignAction": { "type": "string" },
+        "reconfigSteps": { "type": "array", "items": { "type": "string" } },
+        "explanation": { "type": "string" },
+        "scoreBefore": { "type": "number" },
+        "scoreAfter": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["incidentType", "redesignAction", "timestamp"]
+    },
+    "MemoryEntry": {
+      "title": "Memory Entry",
+      "description": "Episodic or semantic memory entry in the Knowledge Fabric",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "key": { "type": "string" },
+        "value": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "key", "value", "timestamp"]
+    },
+    "StrategicPlan": {
+      "title": "Strategic Plan",
+      "description": "Long-term mission objectives linked to dynamic resource allocations and plans",
+      "type": "object",
+      "properties": {
+        "objective": { "type": "string" },
+        "simulationScore": { "type": "number" },
+        "allocations": { "type": "array" },
+        "steps": { "type": "array" },
+        "status": { "type": "string" },
+        "timestamp": { "type": "string" }
+      }
+    },
+    "CapitalDecision": {
+      "title": "Capital Decision",
+      "description": "Investment decision and risk profiles authorized by the capitalist reasoning engine",
+      "type": "object",
+      "properties": {
+        "budget": { "type": "number" },
+        "riskTolerance": { "type": "string" },
+        "roiForecast": { "type": "number" },
+        "riskScore": { "type": "number" },
+        "decisionText": { "type": "string" }
+      }
+    },
+    "MarketAgent": {
+      "title": "Market Agent",
+      "description": "Virtual score parameters and wallets for swarmed agents",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "tokens": { "type": "number" },
+        "performance": { "type": "number" },
+        "reputation": { "type": "number" },
+        "trustScore": { "type": "number" }
+      }
+    },
+    "MarketTransaction": {
+      "title": "Market Transaction",
+      "description": "Incentive ledger record of tokens dispatched inside the dynamic swarm economy",
+      "type": "object",
+      "properties": {
+        "agentId": { "type": "string" },
+        "agentName": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "WorldModelNode": {
+      "title": "World Model Node",
+      "description": "Integrated state indicator of competitor behaviors, regulation vectors and stress thresholds",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "label": { "type": "string" },
+        "stressPct": { "type": "number" },
+        "lastUpdate": { "type": "string" }
+      }
+    },
+    "GovernorMutation": {
+      "title": "Governor Mutation",
+      "description": "Step-by-step audit record of self-improvement trials preventing reward hacking",
+      "type": "object",
+      "properties": {
+        "genomeVersion": { "type": "string" },
+        "mutationType": { "type": "string" },
+        "benchmarkScore": { "type": "number" },
+        "governanceCompliance": { "type": "number" },
+        "economicScore": { "type": "string" }
+      }
+    },
+    "MissionRoiProof": {
+      "title": "Mission ROI Proof",
+      "description": "Enterprise performance ledger showing the direct business value, cost, and ROI of individual missions",
+      "type": "object",
+      "properties": {
+        "missionName": { "type": "string" },
+        "category": { "type": "string" },
+        "cost": { "type": "number" },
+        "gain": { "type": "number" },
+        "roi": { "type": "number" },
+        "timeSavedHours": { "type": "number" },
+        "autonomous": { "type": "boolean" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["missionName", "cost", "gain", "roi"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "nexus_states/{userId}": {
+      "schema": "NexusState",
+      "description": "User-specific nexus metrics and state"
+    },
+    "sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Chat sessions"
+    },
+    "sessions/{sessionId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages within a session"
+    },
+    "logs/{logId}": {
+      "schema": "Log",
+      "description": "Global or user-specific logs"
+    },
+    "notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "System notifications"
+    },
+    "infrastructure/{sectorId}": {
+      "schema": "InfrastructureSector",
+      "description": "Real-time infrastructure telemetry per sector"
+    },
+    "emergency_heating_offers/{offerId}": {
+      "schema": "EmergencyHeatingOffer",
+      "description": "Emergency heating service offers"
+    },
+    "health_check/{docId}": {
+      "schema": "HealthCheck",
+      "description": "Health check documents"
+    },
+    "discoveries/{discoveryId}": {
+      "schema": "Discovery",
+      "description": "Scientific discoveries"
+    },
+    "experiments/{experimentId}": {
+      "schema": "Experiment",
+      "description": "Experiments run to validate discoveries"
+    },
+    "seacm_learning_history/{eventId}": {
+      "schema": "SEACMLearningEvent",
+      "description": "Ledger of active multiregional autonomic mesh reconfiguration events"
+    },
+    "memory_fabric/{memoryId}": {
+      "schema": "MemoryEntry",
+      "description": "Agentic memory fabric entries for real execution context"
+    },
+    "v11_strategic_plans/{planId}": {
+      "schema": "StrategicPlan",
+      "description": "Interactive long-term mission objectives and simulation metrics"
+    },
+    "v11_capital_allocations/{decisionId}": {
+      "schema": "CapitalDecision",
+      "description": "Risk profile calculations and budget allocations"
+    },
+    "v11_market_agents/{agentId}": {
+      "schema": "MarketAgent",
+      "description": "Expert agent details, wallet balances and trust scores"
+    },
+    "v11_agent_market_ledger/{transactionId}": {
+      "schema": "MarketTransaction",
+      "description": "Token payout and reward history records inside the dynamic swarm"
+    },
+    "v11_world_model_state/{nodeId}": {
+      "schema": "WorldModelNode",
+      "description": "Dynamic coordination indicators for the comprehensive business environment model"
+    },
+    "v11_governor_history/{mutationId}": {
+      "schema": "GovernorMutation",
+      "description": "Self-improvement mutative tracks with double alignment checks"
+    },
+    "v10_5_mission_roi_proofs/{proofId}": {
+      "schema": "MissionRoiProof",
+      "description": "Persistent record of audited enterprise missions detailing exact cost, real-time gain and ROI"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "NEXUS OMEGA REAL EXECUTOR",
+  "description": "NEXUS OMEGA™ v10.0 // ASI Directional Supercomputer. Features ECA™ (Evolution Capability Acceleration) engines, recursive self-improvement pipelines, and sovereign capital accumulation. Optimized for Artificial Super Intelligence (ASI) directional trajectory tracking.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API",
+    "MAJOR_CAPABILITY_EXECUTIVE_REAL_DATA_SUPERCOMPUTER"
+  ]
+}

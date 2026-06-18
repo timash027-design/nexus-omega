@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- HELPER FUNCTIONS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUser(data) {
+      return data.uid == request.auth.uid 
+          && data.email is string 
+          && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 100))
+          && data.keys().hasAll(['uid', 'email']);
+    }
+    
+    function isValidNexusState(data) {
+      // Basic type validation for sovereign state sync
+      return (data.neural_throughput is number)
+          && (data.stability_index is number)
+          && (data.evolutions_count is number);
+    }
+
+    // --- GLOBAL DEFAULT DENY ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Public connection test
+    match /test/connection {
+      allow read: if true;
+    }
+    
+    // User profile data
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming());
+    }
+    
+    // Nexus states - specifically requested in the error logs
+    match /nexus_states/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+    
+    // System-wide registries and ledgers
+    match /v10_5_governance_ledger/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v10_5_benchmarks/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v10_5_living_ontology/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v10_5_agent_reputations/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v10_5_mission_roi_proofs/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    
+    match /v11_strategic_plans/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v11_capital_allocations/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v11_market_agents/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v11_agent_market_ledger/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v11_world_model_state/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /v11_governor_history/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+
+    // Foundry Collections
+    match /agent_genomes/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /foundry_economic_metrics/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /foundry_agents/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /foundry_research_publications/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /foundry_memories/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /emergency_heating_offers/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /routing_decisions/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /sovereign_sim_reports/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /foundry_ontology_nodes/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /foundry_ontology_edges/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /evolution_proposals/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    
+    // Ontology schema
+    match /ontology_types/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /ontology_objects/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    match /ontology_relations/{id} { allow read, write: if isSignedIn() && isValidId(id); }
+    
+    // Additional System Models
+    match /executive_twin_metrics/{id} { allow read, write: if isSignedIn(); }
+    match /foundry_canada_optimizer/{id} { allow read, write: if isSignedIn(); }
+    match /sovereign_identity/{id} { allow read, write: if isSignedIn(); }
+    match /notifications/{id} { allow read, write: if isSignedIn(); }
+    
+    // Server Orchestration sync mappings
+    match /orches_tasks/{id} { allow read, write: if isSignedIn(); }
+    match /orches_agents/{id} { allow read, write: if isSignedIn(); }
+    match /memories/{id} { allow read, write: if isSignedIn(); }
+    match /graph_entities/{id} { allow read, write: if isSignedIn(); }
+    match /graph_relationships/{id} { allow read, write: if isSignedIn(); }
+    
+    // Chat sessions
+    match /sessions/{sessionId} {
+      allow read, write: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      match /messages/{messageId} {
+        allow read, write: if isSignedIn();
+      }
+    }
+
+    // Incident briefs (referenced in errors)
+    match /incidents/{incidentId} {
+      allow read: if isSignedIn();
+    }
+  }
+}

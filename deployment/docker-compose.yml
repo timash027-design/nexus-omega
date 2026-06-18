@@ -1,0 +1,26 @@
+version: '3.9'
+
+services:
+  sovereign-core:
+    build: .
+    container_name: sovereign-forge
+    runtime: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - RECURSIVE_MODE=true
+      - RSI_CYCLES=999999
+      - MEMORY_SCALE=large
+    restart: unless-stopped
+    shm_size: '32g'

@@ -1,0 +1,150 @@
+name: Build, Test & Deploy Web Application
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+
+env:
+  PROJECT_ID: "nexus-aeternum-prod"
+  SERVICE_NAME: "nexus-app"
+  REGION: "us-east1"
+
+jobs:
+  lint-and-test:
+    name: Code Quality & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-cache: 'npm'
+          node-version: 20
+
+      - name: Install Project Dependencies
+        run: npm ci --prefer-offline
+
+      - name: Run TypeScript Compiler Check
+        run: npx tsc --noEmit
+
+      - name: Run ESLint Analyzer
+        run: npm run lint
+
+      - name: Execute Vitest Automated Tests
+        run: npx vitest run --coverage
+
+  build-and-compile:
+    name: Compiling & Bundling Assets
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-cache: 'npm'
+          node-version: 20
+
+      - name: Install Project Dependencies
+        run: npm ci
+
+      - name: Build Fullstack Bundle (React + Express)
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Archive Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-dist
+          path: dist/
+          retention-days: 5
+
+  deploy-staging:
+    name: Deploy to Staging Atmosphere (Refs dev branch)
+    needs: build-and-compile
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Download Compiled Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: compiled-dist
+          path: dist/
+
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_STAGING_SA_KEY }}
+
+      - name: Set up GCP Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate Docker Registry
+        run: gcloud auth configure-docker us-east1-docker.pkg.dev
+
+      - name: Build and Push Docker Container
+        run: |
+          docker build -t us-east1-docker.pkg.dev/$PROJECT_ID/nexus-staging/$SERVICE_NAME:${{ github.sha }} .
+          docker push us-east1-docker.pkg.dev/$PROJECT_ID/nexus-staging/$SERVICE_NAME:${{ github.sha }}
+
+      - name: Deploy Container to GCP Cloud Run
+        run: |
+          gcloud run deploy $SERVICE_NAME-staging \
+            --image us-east1-docker.pkg.dev/$PROJECT_ID/nexus-staging/$SERVICE_NAME:${{ github.sha }} \
+            --region $REGION \
+            --platform managed \
+            --port 3000 \
+            --allow-unauthenticated
+
+  deploy-production:
+    name: Deploy to Production Cloud (Refs main branch)
+    needs: build-and-compile
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Download Compiled Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: compiled-dist
+          path: dist/
+
+      - name: Authenticate with GCP Production
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_PROD_SA_KEY }}
+
+      - name: Set up GCP Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Authenticate Docker Registry
+        run: gcloud auth configure-docker us-east1-docker.pkg.dev
+
+      - name: Build and Push Docker Container
+        run: |
+          docker build -t us-east1-docker.pkg.dev/$PROJECT_ID/nexus-prod/$SERVICE_NAME:${{ github.sha }} .
+          docker push us-east1-docker.pkg.dev/$PROJECT_ID/nexus-prod/$SERVICE_NAME:${{ github.sha }}
+
+      - name: Deploy Container to GCP Cloud Run
+        run: |
+          gcloud run deploy $SERVICE_NAME-prod \
+            --image us-east1-docker.pkg.dev/$PROJECT_ID/nexus-prod/$SERVICE_NAME:${{ github.sha }} \
+            --region $REGION \
+            --platform managed \
+            --port 3000 \
+            --allow-unauthenticated

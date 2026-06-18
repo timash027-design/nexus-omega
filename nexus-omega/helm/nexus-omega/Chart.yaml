@@ -1,0 +1,4 @@
+apiVersion: v2
+name: nexus-omega
+version: 1.0.0
+description: Financial AI Infrastructure

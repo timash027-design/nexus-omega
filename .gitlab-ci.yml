@@ -1,0 +1,91 @@
+stages:
+  - lint
+  - test
+  - build
+  - docker-pack
+  - deploy-staging
+  - deploy-production
+
+variables:
+  PROJECT_ID: "nexus-aeternum-prod"
+  SERVICE_NAME: "nexus-app"
+  REGION: "us-east1"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .npm/
+
+before_script:
+  - npm ci --cache .npm --prefer-offline
+
+# STAGE 1: LINTING
+static-analysis:
+  stage: lint
+  image: node:20-alpine
+  script:
+    - npm run lint
+
+# STAGE 2: TESTING
+unit-tests:
+  stage: test
+  image: node:20-alpine
+  script:
+    - npx vitest run --coverage
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+
+# STAGE 3: COMPILING
+bundling:
+  stage: build
+  image: node:20-alpine
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 3 days
+
+# STAGE 4: DOCKER CONTAINERIZATION
+docker-pack:
+  stage: docker-pack
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  before_script: [] # Skip npm setup for docker
+  script:
+    - docker build -t us-east1-docker.pkg.dev/$PROJECT_ID/nexus-registry/$SERVICE_NAME:$CI_COMMIT_SHA .
+    - echo "Docker containment mapped successfully."
+
+# STAGE 5: STAGING DEPLOY
+staging-deploy:
+  stage: deploy-staging
+  image: google/cloud-sdk:alpine
+  only:
+    - dev
+  before_script: []
+  script:
+    - echo "$GCP_STAGING_SA_KEY" > gcp-key.json
+    - gcloud auth activate-service-account --key-file=gcp-key.json
+    - gcloud auth configure-docker us-east1-docker.pkg.dev
+    - docker push us-east1-docker.pkg.dev/$PROJECT_ID/nexus-registry/$SERVICE_NAME:$CI_COMMIT_SHA
+    - gcloud run deploy $SERVICE_NAME-staging --image us-east1-docker.pkg.dev/$PROJECT_ID/nexus-registry/$SERVICE_NAME:$CI_COMMIT_SHA --region $REGION --platform managed --port 3000
+
+# STAGE 6: PRODUCTION DEPLOY
+production-deploy:
+  stage: deploy-production
+  image: google/cloud-sdk:alpine
+  only:
+    - main
+  before_script: []
+  script:
+    - echo "$GCP_PROD_SA_KEY" > gcp-key.json
+    - gcloud auth activate-service-account --key-file=gcp-key.json
+    - gcloud auth configure-docker us-east1-docker.pkg.dev
+    - docker push us-east1-docker.pkg.dev/$PROJECT_ID/nexus-registry/$SERVICE_NAME:$CI_COMMIT_SHA
+    - gcloud run deploy $SERVICE_NAME-production --image us-east1-docker.pkg.dev/$PROJECT_ID/nexus-registry/$SERVICE_NAME:$CI_COMMIT_SHA --region $REGION --platform managed --port 3000 --allow-unauthenticated
